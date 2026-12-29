@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#ffffff">
+<title>Chat Local · IA en tu dispositivo</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230d0d0d'/%3E%3Cpath d='M16 5.5c.5 6 3 8.5 9 9-6 .5-8.5 3-9 9-.5-6-3-8.5-9-9 6-.5 8.5-3 9-9Z' fill='%23fff'/%3E%3C/svg%3E">
+<script>
+  // Aplicar el tema antes de pintar para evitar parpadeos
+  (function () {
+    try {
+      var t = localStorage.getItem("chatbot-theme");
+      if (t !== "light" && t !== "dark") {
+        t = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+      }
+      document.documentElement.dataset.theme = t;
+    } catch (e) {}
+  })();
+</script>
+<link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+
+<div id="app">
+  <aside id="sidebar" aria-label="Barra lateral">
+    <div class="sidebar-head">
+      <div class="brand">
+        <span class="brand-logo" id="brand-logo" aria-hidden="true"></span>
+        <span class="brand-name">Chat Local</span>
+      </div>
+      <button id="sidebar-close-btn" class="icon-btn only-mobile" type="button" data-icon="x" aria-label="Cerrar barra lateral"></button>
+    </div>
+
+    <div class="sidebar-top">
+      <button id="new-chat-btn" class="sidebar-new" type="button">
+        <span class="ic-slot" data-icon="edit"></span><span>Nuevo chat</span>
+      </button>
+    </div>
+
+    <div class="sidebar-search">
+      <span class="search-ic" data-icon="search"></span>
+      <input type="search" id="search-conv" placeholder="Buscar chats" aria-label="Buscar conversaciones" autocomplete="off" spellcheck="false">
+    </div>
+
+    <nav id="conversation-list" class="conv-list" aria-label="Conversaciones"></nav>
+
+    <div class="sidebar-footer">
+      <button id="theme-toggle" class="sidebar-item" type="button">
+        <span class="ic-slot" id="theme-icon"></span><span id="theme-toggle-label">Modo oscuro</span>
+      </button>
+      <button id="settings-toggle" class="sidebar-item" type="button">
+        <span class="ic-slot" data-icon="settings"></span><span>Configuración</span>
+      </button>
+      <button id="import-btn" class="sidebar-item" type="button">
+        <span class="ic-slot" data-icon="upload"></span><span>Importar chats</span>
+      </button>
+      <button id="export-all-btn" class="sidebar-item" type="button">
+        <span class="ic-slot" data-icon="download"></span><span>Exportar todo</span>
+      </button>
+      <button id="delete-all-btn" class="sidebar-item danger" type="button">
+        <span class="ic-slot" data-icon="trash"></span><span>Borrar todo</span>
+      </button>
+      <input type="file" id="import-input" accept=".json,application/json" hidden>
+    </div>
+  </aside>
+
+  <div id="sidebar-backdrop" class="sidebar-backdrop" hidden></div>
+
+  <main id="main">
+    <header id="topbar">
+      <button id="sidebar-toggle" class="icon-btn" type="button" data-icon="panel" aria-label="Mostrar u ocultar la barra lateral" title="Barra lateral"></button>
+      <div class="topbar-model" id="topbar-model">
+        <span class="status-dot" id="status-dot" data-state="unknown"></span>
+        <div class="topbar-model-text">
+          <span id="model-label">Modelo local</span>
+          <small id="conv-subtitle">Local</small>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <button id="export-current-btn" class="icon-btn" type="button" data-icon="download" aria-label="Exportar conversación" title="Exportar conversación (Markdown)"></button>
+      </div>
+    </header>
+
+    <div id="chat-container" class="chat-scroll" tabindex="-1">
+      <div id="chat-inner" class="chat-inner"></div>
+    </div>
+
+    <div class="composer-wrap">
+      <div class="composer-area">
+        <div id="attachments-bar" class="attachments-bar hidden" aria-live="polite"></div>
+        <div class="composer" id="composer">
+          <button id="attach-btn" class="composer-btn" type="button" data-icon="paperclip" aria-label="Adjuntar archivo" title="Adjuntar archivo (PDF, DOCX, texto o código)"></button>
+          <input type="file" id="file-input" multiple hidden
+                 accept=".txt,.md,.markdown,.py,.js,.mjs,.ts,.tsx,.jsx,.json,.html,.htm,.css,.scss,.less,.csv,.tsv,.xml,.yaml,.yml,.toml,.ini,.log,.java,.kt,.c,.h,.cpp,.cc,.hpp,.cs,.go,.rs,.rb,.php,.sh,.bash,.bat,.sql,.vue,.svelte,.pdf,.docx">
+          <textarea id="user-input" placeholder="Escribe un mensaje…" rows="1" aria-label="Mensaje" autocomplete="off"></textarea>
+          <button id="send-btn" class="send-btn" type="button" data-icon="send" aria-label="Enviar mensaje" title="Enviar" disabled></button>
+          <button id="stop-btn" class="send-btn stop hidden" type="button" data-icon="stop" aria-label="Detener generación" title="Detener generación"></button>
+        </div>
+        <div class="composer-hint">
+          <span id="composer-model">Modelo local</span> · Los mensajes generados por IA pueden contener errores.
+        </div>
+      </div>
+    </div>
+
+    <div id="drop-overlay" class="drop-overlay" hidden>
+      <div class="drop-box">
+        <span class="drop-ic" data-icon="upload"></span>
+        <strong>Suelta los archivos para adjuntarlos</strong>
+        <small>PDF, DOCX, texto y código</small>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- Modal de configuración -->
+<div id="settings-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+  <div class="modal-backdrop" data-close="settings-modal"></div>
+  <div class="modal-card settings-card">
+    <div class="modal-head">
+      <h2 id="settings-title">Configuración</h2>
+      <button class="icon-btn" type="button" data-close="settings-modal" data-icon="x" aria-label="Cerrar"></button>
+    </div>
+    <div class="modal-scroll">
+      <section class="settings-section">
+        <h3>Conexión con el modelo</h3>
+        <p class="settings-desc">El chatbot se conecta a un servidor local compatible con la API de OpenAI (por ejemplo, MNN Chat en Termux).</p>
+        <label class="field">
+          <span>URL de la API</span>
+          <input type="url" id="set-api-url" placeholder="http://127.0.0.1:8082/v1/chat/completions" spellcheck="false" autocomplete="off">
+        </label>
+        <div class="field-row">
+          <label class="field">
+            <span>Modelo</span>
+            <input type="text" id="set-model" placeholder="Qwen2.5-Coder-1.5B-Instruct-MNN" spellcheck="false" autocomplete="off">
+          </label>
+          <label class="field">
+            <span>Clave API</span>
+            <input type="password" id="set-api-key" placeholder="Opcional" spellcheck="false" autocomplete="off">
+          </label>
+        </div>
+        <div class="test-row">
+          <button type="button" id="test-connection-btn" class="btn btn-secondary">
+            <span class="ic-slot" data-icon="zap"></span><span id="test-connection-label">Probar conexión</span>
+          </button>
+          <span id="test-connection-result" class="test-result" aria-live="polite"></span>
+        </div>
+      </section>
+
+      <section class="settings-section">
+        <h3>Comportamiento</h3>
+        <label class="field">
+          <span>Instrucciones del sistema <small>(personalidad y reglas del asistente)</small></span>
+          <textarea id="set-system-prompt" rows="4" spellcheck="false"></textarea>
+        </label>
+        <div class="field-row">
+          <label class="field">
+            <span>Temperatura <small>(creatividad)</small>: <strong id="temp-value">0.7</strong></span>
+            <input type="range" id="set-temperature" min="0" max="1.5" step="0.05" value="0.7">
+            <div class="range-scale"><span>Precisa</span><span>Creativa</span></div>
+          </label>
+          <label class="field">
+            <span>Máximo de tokens <small>(longitud de la respuesta)</small></span>
+            <input type="number" id="set-max-tokens" min="128" max="8192" step="64" value="1024">
+          </label>
+        </div>
+      </section>
+
+      <section class="settings-section">
+        <h3>Archivos adjuntos</h3>
+        <label class="field">
+          <span>Modo para archivos grandes</span>
+          <select id="set-rag-mode">
+            <option value="auto">Automático (recomendado)</option>
+            <option value="rag">Solo fragmentos relevantes (RAG)</option>
+            <option value="full">Enviar archivo completo (truncado)</option>
+          </select>
+        </label>
+        <p class="settings-desc" id="rag-mode-desc"></p>
+      </section>
+    </div>
+    <div class="modal-foot">
+      <button type="button" id="settings-reset-btn" class="btn btn-ghost">Restablecer</button>
+      <div class="spacer"></div>
+      <button type="button" class="btn btn-ghost" data-close="settings-modal">Cancelar</button>
+      <button type="button" id="settings-save-btn" class="btn btn-primary">Guardar cambios</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal de vista previa de archivo -->
+<div id="file-preview-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="preview-title">
+  <div class="modal-backdrop" data-close="file-preview-modal"></div>
+  <div class="modal-card preview-card">
+    <div class="modal-head">
+      <h2 id="preview-title">Archivo</h2>
+      <button class="icon-btn" type="button" data-close="file-preview-modal" data-icon="x" aria-label="Cerrar"></button>
+    </div>
+    <div class="modal-meta" id="preview-meta"></div>
+    <div class="modal-body" id="preview-body"></div>
+    <div class="modal-foot">
+      <button id="preview-copy" type="button" class="btn btn-secondary">
+        <span class="ic-slot" data-icon="copy"></span><span>Copiar texto</span>
+      </button>
+      <div class="spacer"></div>
+      <button id="preview-remove" type="button" class="btn btn-danger">
+        <span class="ic-slot" data-icon="trash"></span><span>Quitar adjunto</span>
+      </button>
+      <button type="button" class="btn btn-ghost" data-close="file-preview-modal">Cerrar</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal genérico: confirmar o pedir texto -->
+<div id="dialog-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="dialog-title">
+  <div class="modal-backdrop" data-dialog-cancel></div>
+  <div class="modal-card dialog-card">
+    <div class="modal-head">
+      <h2 id="dialog-title">Título</h2>
+      <button class="icon-btn" type="button" data-dialog-cancel data-icon="x" aria-label="Cerrar"></button>
+    </div>
+    <div class="dialog-body">
+      <p id="dialog-message" class="dialog-message"></p>
+      <textarea id="dialog-input" class="dialog-input hidden" rows="3" spellcheck="false"></textarea>
+    </div>
+    <div class="modal-foot">
+      <div class="spacer"></div>
+      <button type="button" id="dialog-cancel-btn" class="btn btn-ghost">Cancelar</button>
+      <button type="button" id="dialog-ok-btn" class="btn btn-primary">Aceptar</button>
+    </div>
+  </div>
+</div>
+
+<div id="toasts" class="toasts" aria-live="polite" aria-atomic="false"></div>
+
+<script src="vendor/marked.min.js"></script>
+<script src="vendor/highlight.min.js"></script>
+<script src="vendor/pdf.min.js"></script>
+<script src="vendor/mammoth.browser.js"></script>
+
+<script src="js/ui.js"></script>
+<script src="js/markdown.js"></script>
+<script src="js/storage.js"></script>
+<script src="js/rag.js"></script>
+<script src="js/files.js"></script>
+<script src="js/api.js"></script>
+<script src="js/app.js"></script>
+
+</body>
+</html>

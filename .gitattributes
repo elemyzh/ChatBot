@@ -1,0 +1,17 @@
+# Normalizar finales de línea a LF en todos los archivos de texto
+* text=auto eol=lf
+
+# Archivos binarios
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.webp binary
+*.ico binary
+*.pdf binary
+*.woff binary
+*.woff2 binary
+
+# No mostrar diffs de archivos minificados
+vendor/* linguist-vendored
+vendor/* -diff

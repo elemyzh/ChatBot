@@ -1,0 +1,39 @@
+name: Verificación
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  sintaxis-y-servidor:
+    name: Sintaxis y servidor estático
+    runs-on: ubuntu-latest
+    steps:
+      - name: Clonar el repositorio
+        uses: actions/checkout@v4
+
+      - name: Configurar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Comprobar sintaxis JavaScript
+        run: |
+          node --check server.js
+          for f in js/*.js; do
+            node --check "$f"
+          done
+
+      - name: Probar el servidor estático
+        run: |
+          node server.js 8123 > /tmp/chat-local-server.log 2>&1 &
+          sleep 1
+          curl -fsS http://127.0.0.1:8123/ | grep -q "Chat Local"
+          curl -fsS -o /dev/null http://127.0.0.1:8123/css/styles.css
+          curl -fsS -o /dev/null http://127.0.0.1:8123/js/app.js
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8123/no-existe)" = "404"

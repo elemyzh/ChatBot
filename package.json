@@ -1,0 +1,26 @@
+{
+  "name": "chat-local",
+  "version": "1.0.0",
+  "description": "Chatbot local con interfaz tipo ChatGPT que se conecta a servidores compatibles con la API de OpenAI y procesa adjuntos con RAG en el navegador.",
+  "private": true,
+  "license": "MIT",
+  "keywords": [
+    "chatbot",
+    "local-ai",
+    "llm",
+    "openai-compatible",
+    "rag",
+    "mnn",
+    "llama.cpp",
+    "ollama",
+    "vanilla-javascript",
+    "offline-first"
+  ],
+  "scripts": {
+    "start": "node server.js",
+    "check": "node --check server.js && node --check js/ui.js && node --check js/markdown.js && node --check js/storage.js && node --check js/rag.js && node --check js/files.js && node --check js/api.js && node --check js/app.js"
+  },
+  "engines": {
+    "node": ">=16"
+  }
+}
